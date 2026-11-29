@@ -1,0 +1,248 @@
+"""AquaLife assignment dashboard."""
+
+from pathlib import Path
+import sys
+
+PREGUNTA6_DIR = Path(__file__).resolve().parents[1]
+if str(PREGUNTA6_DIR) not in sys.path:
+    sys.path.insert(0, str(PREGUNTA6_DIR))
+
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+from app.config import AppConfig
+from app.db.mongo_client import SpeciesMongoClient
+from app.db.mysql_client import MySQLClient
+from app.db.query_allowlist import QUERIES
+from app.services import conversations, procedures, products, species
+
+
+st.set_page_config(
+    page_title="AquaLife - Panel de análisis",
+    page_icon="🐠",
+    layout="wide",
+)
+
+st.markdown(
+    """
+    <style>
+    :root { --primary: #0077B6; --accent: #00A8A8; }
+    .stApp { background: #F4F9FC; color: #16324F; }
+    [data-testid="stMetricValue"] { color: #0077B6; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+config = AppConfig.from_env()
+mysql = MySQLClient(config.mysql_url)
+mongo = SpeciesMongoClient(config.mongodb_url)
+
+
+def show_error(error: Exception) -> None:
+    st.error(f"{type(error).__name__}: {error}")
+
+
+st.title("AquaLife")
+st.caption("Panel local de análisis de tareas MySQL y MongoDB")
+
+tab_queries, tab_profile, tab_threads, tab_species, tab_products = st.tabs(
+    ["Consultas anteriores", "Perfil y actividad", "Conversaciones",
+     "Especies", "Productos"]
+)
+
+with tab_queries:
+    st.subheader("Consultas anteriores")
+    selected_key = st.selectbox(
+        "Consulta aprobada",
+        [query.key for query in QUERIES],
+        format_func=lambda key: next(
+            (f"{q.key} — {q.title}" for q in QUERIES if q.key == key), key
+        ),
+    )
+    if st.button("Ejecutar consulta", type="primary", key="run_allowlist"):
+        try:
+            query = next(q for q in QUERIES if q.key == selected_key)
+            rows = mysql.fetch_all(query.sql)
+            if rows:
+                frame = pd.DataFrame(rows)
+                st.success(f"{len(rows)} filas obtenidas")
+                st.dataframe(frame, use_container_width=True)
+                numeric = frame.select_dtypes(include="number")
+                if numeric.shape[1] >= 1:
+                    st.bar_chart(numeric.set_axis(frame.iloc[:, 0], axis=0))
+            else:
+                st.info("La consulta no devolvió filas.")
+        except Exception as error:
+            show_error(error)
+
+    st.caption(
+        "consulta_i.sql no está disponible: la tabla/objeto `_resumen_ventas` "
+        "no existe en el esquema o generador del repositorio."
+    )
+
+with tab_profile:
+    st.subheader("Perfil y actividad")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        idu = st.number_input("IDU", min_value=1, value=1, step=1)
+    with col2:
+        start = st.date_input("Desde", value=date.today().replace(month=1, day=1))
+    with col3:
+        end = st.date_input("Hasta", value=date.today())
+    if st.button("Analizar usuario", type="primary", key="analyze_profile"):
+        try:
+            profile, rows = procedures.get_profile_and_activity(
+                mysql, int(idu), start, end
+            )
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Compras", profile["Compras"])
+            m2.metric("Ventas", profile["Ventas"])
+            m3.metric("Eventos", len(rows))
+            st.dataframe(pd.DataFrame([profile]), use_container_width=True)
+            if rows:
+                st.dataframe(pd.DataFrame(rows), use_container_width=True)
+            else:
+                st.info("El usuario no tiene actividad registrada en ese rango.")
+        except Exception as error:
+            show_error(error)
+
+with tab_threads:
+    st.subheader("Conversaciones")
+    try:
+        conversation_rows = conversations.list_conversations(mysql)
+        if not conversation_rows:
+            st.info("No hay conversaciones disponibles.")
+        else:
+            st.dataframe(pd.DataFrame(conversation_rows), use_container_width=True)
+            conversation_id = st.selectbox(
+                "Conversación",
+                [int(row["IDConv"]) for row in conversation_rows],
+                format_func=lambda value: next(
+                    f"{row['IDConv']} — {row['Titulo']} ({row['Estado']})"
+                    for row in conversation_rows if row["IDConv"] == value
+                ),
+            )
+            try:
+                thread = conversations.get_thread(mysql, conversation_id)
+                if thread:
+                    for row in thread:
+                        indent = "　" * int(row["Nivel"])
+                        st.markdown(
+                            f"{indent}**{row['Nombre']}** · "
+                            f"{row['Fecha']}  \n{indent}{row['Texto']}"
+                        )
+                else:
+                    st.info("La conversación no tiene comentarios.")
+            except Exception as error:
+                show_error(error)
+
+            with st.form("new_comment"):
+                user_id = st.number_input("IDU", min_value=1, value=1, step=1)
+                parent_id = st.number_input(
+                    "ID comentario padre (0 para raíz)",
+                    min_value=0, value=0, step=1,
+                )
+                text = st.text_area("Comentario", max_chars=400)
+                submitted = st.form_submit_button("Publicar comentario")
+                if submitted:
+                    try:
+                        inserted = conversations.create_comment(
+                            mysql, conversation_id, int(user_id),
+                            int(parent_id) if parent_id else None, text,
+                        )
+                        st.success(
+                            f"Comentario insertado correctamente "
+                            f"(ID {inserted['IDComentario']})."
+                        )
+                        st.rerun()
+                    except Exception as error:
+                        show_error(error)
+    except Exception as error:
+        show_error(error)
+
+with tab_species:
+    st.subheader("Especies")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        search_text = st.text_input("Nombre")
+    with col2:
+        category = st.selectbox("Categoría", ["", "Pez", "Planta", "Invertebrado"])
+    with col3:
+        water = st.selectbox(
+            "Tipo de agua", ["", "Agua dulce tropical", "Agua salada"]
+        )
+    if st.button("Buscar especies", type="primary", key="search_species"):
+        try:
+            filters = species.build_species_filter(search_text, category, water)
+            records = mongo.find_species(filters)
+            if not records:
+                st.info("No se encontraron especies.")
+            else:
+                frame_rows = []
+                for record in records:
+                    primary = record["documento_principal"]
+                    frame_rows.append({
+                        "Nombre común": primary.get("nombre_comun"),
+                        "Nombre científico": primary.get("nombre_cientifico"),
+                        "Categoría": primary.get("categoria"),
+                        "Tanque mínimo": primary.get("litros_minimos_tanque"),
+                        "Tipo de agua": primary.get("tipo_agua"),
+                    })
+                st.dataframe(pd.DataFrame(frame_rows), use_container_width=True)
+                st.caption(f"{len(records)} especie(s) encontrada(s)")
+        except Exception as error:
+            show_error(error)
+
+with tab_products:
+    st.subheader("Productos y auditoría")
+    try:
+        product_rows = products.list_products(mysql)
+        if product_rows:
+            st.dataframe(pd.DataFrame(product_rows), use_container_width=True)
+        else:
+            st.info("No hay productos registrados.")
+    except Exception as error:
+        show_error(error)
+
+    try:
+        audit_rows = products.get_audit(mysql)
+        if audit_rows:
+            st.dataframe(pd.DataFrame(audit_rows), use_container_width=True)
+        else:
+            st.caption("Sin registros de auditoría; ejecute Pregunta6/Pregunta6.sql.")
+    except Exception as error:
+        st.warning(
+            "La auditoría aún no está configurada. "
+            "Revise y ejecute manualmente Pregunta6/Pregunta6.sql."
+        )
+
+    if product_rows:
+        with st.form("update_price"):
+            product_id = st.selectbox(
+                "Producto",
+                [int(row["IDProd"]) for row in product_rows],
+                format_func=lambda value: next(
+                    f"{row['IDProd']} — {row['Nombre']} (${row['Precio']})"
+                    for row in product_rows if row["IDProd"] == value
+                ),
+            )
+            new_price = st.number_input(
+                "Nuevo precio", min_value=0.01, max_value=1000000.0,
+                value=1.0, step=0.50, format="%.2f",
+            )
+            submitted = st.form_submit_button("Actualizar precio")
+            if submitted:
+                try:
+                    result = products.update_price(
+                        mysql, int(product_id), new_price
+                    )
+                    st.success(
+                        f"Precio actualizado a {result['PrecioNuevo']} "
+                        "y auditoría confirmada."
+                    )
+                    st.rerun()
+                except Exception as error:
+                    show_error(error)
