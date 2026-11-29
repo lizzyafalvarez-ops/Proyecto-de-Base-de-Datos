@@ -505,13 +505,14 @@ def gen_publicaciones(n, n_usuarios, n_videos):
         texto = random.choice(PUBLICACION_TEXTOS)
         id_u = random.randint(1, n_usuarios)
         id_v = random.randint(1, n_videos) if random.random() < 0.5 else None
-        rows.append((texto, id_u, id_v))
+        fecha = random_date(1, 5 * 365)
+        rows.append((texto, id_u, id_v, fecha.isoformat()))
     return rows
 
 
 def gen_comentar(n, n_usuarios, n_publicaciones):
     pares = unique_pairs(n_usuarios, n_publicaciones, n)
-    return [(u, p, random.choice(COMENTARIOS_POOL)) for u, p in pares]
+    return [(u, p, random.choice(COMENTARIOS_POOL), random_date(1, 5 * 365).isoformat()) for u, p in pares]
 
 
 def gen_reaccionar(n, n_usuarios, n_publicaciones):
@@ -638,6 +639,7 @@ CREATE TABLE IF NOT EXISTS Publicacion(
     Texto VARCHAR(700),
     IDU INT NOT NULL,
     IDV INT,
+    Fecha DATE NOT NULL,
     FOREIGN KEY cal_usuario(IDU) REFERENCES Usuario(IDU) ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY cal_video(IDV) REFERENCES Video(IDV) ON DELETE RESTRICT ON UPDATE CASCADE,
     PRIMARY KEY (IDPub)
@@ -648,6 +650,7 @@ CREATE TABLE IF NOT EXISTS Comentar(
     IDU INT NOT NULL,
     IDPub INT NOT NULL,
     Comentario VARCHAR(400) NOT NULL,
+    Fecha DATE NOT NULL,
     PRIMARY KEY(IDU, IDPub),
     FOREIGN KEY cal_usuario(IDU) REFERENCES Usuario(IDU) ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY cal_pub(IDPub) REFERENCES Publicacion(IDPub) ON DELETE RESTRICT ON UPDATE CASCADE
@@ -816,13 +819,13 @@ def build_sql(config, seed=None):
     publicaciones = gen_publicaciones(config["publicaciones"], config["usuarios"], config["videos"])
     log(f"  -> {len(publicaciones):,} filas")
     parts.append("\n-- Insertar datos en Publicacion")
-    parts.append(insert_statement("Publicacion", ["Texto", "IDU", "IDV"], publicaciones))
+    parts.append(insert_statement("Publicacion", ["Texto", "IDU", "IDV", "Fecha"], publicaciones))
 
     log("Generando Comentar...")
     comentarios = gen_comentar(config["comentarios"], config["usuarios"], config["publicaciones"])
     log(f"  -> {len(comentarios):,} filas")
     parts.append("\n-- Insertar datos en Comentar")
-    parts.append(insert_statement("Comentar", ["IDU", "IDPub", "Comentario"], comentarios))
+    parts.append(insert_statement("Comentar", ["IDU", "IDPub", "Comentario", "Fecha"], comentarios))
 
     log("Generando Reaccionar...")
     reacciones = gen_reaccionar(config["reacciones"], config["usuarios"], config["publicaciones"])
