@@ -1,6 +1,45 @@
+-- ============================================================
+-- Ejercicio 3, inciso i
+-- Detección de patrones de comportamiento anómalo en vendedores
+-- ============================================================
+--
+-- Detecta vendedores sospechosos mediante cuatro evidencias:
+--   1) Vendedores que venden la misma especie o producto a precios
+--      significativamente diferentes (> 30 % de variación) sin
+--      justificación temporal.
+--   2) Vendedores con productos que tienen calificaciones extremadamente
+--      polarizadas (muchos 5 y muchos 1, pero pocos valores intermedios).
+--   3) Vendedores cuyos compradores nunca o raramente han comprado otros
+--      productos en la plataforma (posible manipulación).
+--   4) Especies o productos vendidos por múltiples vendedores donde uno
+--      tiene un patrón de ventas muy diferente al resto.
+--
+-- Para cada vendedor sospechoso se genera un "índice de sospecha"
+-- ponderado y se listan las evidencias específicas detectadas.
+--
+-- NOTA: El archivo original referenciaba el CTE _resumen_ventas sin
+-- definirlo, lo que hacía que la consulta fallara. Se añade la definición
+-- de ese CTE al inicio y se eliminan los bloques de depuración con IDs
+-- hardcodeados (1316, 1552, 345, 363, 205) que sobraban al final.
+-- ============================================================
+
 SET SESSION group_concat_max_len = 1000000;
 
 WITH
+-- Resumen de ventas: precio mínimo y máximo por vendedor, producto, año y mes.
+-- Se necesita para detectar variaciones de precio > 30 % dentro del mismo mes.
+_resumen_ventas AS (
+    SELECT
+        IDUV,
+        IDProd,
+        YEAR(Fecha) AS anio,
+        MONTH(Fecha) AS mes,
+        MIN(Precio) AS precio_min,
+        MAX(Precio) AS precio_max
+    FROM Compra
+    GROUP BY IDUV, IDProd, YEAR(Fecha), MONTH(Fecha)
+),
+
 -- 1. Variación de precios: más de 30 % dentro del mismo mes.
 alertas_precios AS (
     SELECT r.IDUV,
@@ -17,7 +56,7 @@ alertas_precios AS (
 ),
 
 -- 2. Calificaciones polarizadas: al menos 30 % con 1, al menos 30 % con 5
--- y como máximo 20 % con valores intermedios.
+-- y como máximo 20 % con valores intermedios (2, 3, 4).
 productos_polarizados AS (
     SELECT c.IDUV,
            c.IDProd
@@ -70,7 +109,7 @@ alertas_compradores AS (
       AND (1.0 * u.clientes_unicos / t.total_clientes) >= 0.80
 ),
 
--- 4. Patrón distinto al de la competencia.
+-- 4. Patrón distinto al de la competencia por producto.
 metricas_vendedor AS (
     SELECT c.IDProd,
            c.IDUV,
@@ -157,7 +196,7 @@ alertas_competencia AS (
     GROUP BY IDUV
 ),
 
--- Consolidado final con índice de sospecha.
+-- Consolidado final con índice de sospecha ponderado (máx. 100).
 auditoria AS (
     SELECT u.IDU AS ID_Vendedor,
            u.Nombre AS Vendedor,
@@ -197,4 +236,3 @@ FROM auditoria
 WHERE indice_sospecha > 0
 ORDER BY indice_sospecha DESC,
          Vendedor ASC;
-]]]

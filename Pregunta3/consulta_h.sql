@@ -3,10 +3,34 @@
 -- Análisis de influencers y su impacto en ventas
 -- ============================================================
 --
--- Nota de diseño: Publicacion no tiene un campo IDProd ni una relación
+-- Identifica a los 5 usuarios "influencers" de la comunidad y determina
+-- si existe correlación entre su actividad y las ventas de las especies
+-- con las que interactúan.
+--
+-- Para cada influencer calcula:
+--   1) Puntaje de interacciones ponderado (Me gusta=1, Me encanta=2,
+--      Me asombra=1.5, comentarios=2);
+--   2) Las especies con las que más ha interactuado (publicaciones,
+--      contribuciones, compras);
+--   3) El incremento porcentual en ventas de esas especies en las 2
+--      semanas posteriores a sus publicaciones/contribuciones versus las
+--      2 semanas anteriores;
+--   4) La tasa de conversión: porcentaje de usuarios que compraron
+--      especies después de reaccionar a sus publicaciones.
+--
+-- NOTA: La tabla Publicacion no tiene un campo IDProd ni una relación
 -- directa con Especie. Por eso las publicaciones se relacionan con
--- especies mediante menciones en su texto. Las contribuciones y compras
--- sí tienen la relación directa IDProd -> Especie.
+-- especies mediante menciones en su texto (LIKE sobre NombreComun o
+-- NombreCientifico). Las contribuciones y compras sí tienen la relación
+-- directa IDProd -> Especie.
+--
+-- CORRECCIONES respecto al archivo original:
+--   - Los valores de Reaccionar.Tipo se usan con mayúscula inicial
+--     ('Me gusta', 'Me encanta', 'Me asombra', ...) tal como están
+--     definidos en el pool de datos generador.
+--   - Se eliminaron los ~25 bloques de depuración con IDs hardcodeados
+--     (1316, 1552, 345, 363, 205) que sobraban al final del archivo.
+-- ============================================================
 
 USE AquaLife;
 
@@ -17,9 +41,9 @@ WITH
     puntaje_reacciones AS (
         SELECT p.IDU, SUM(
                 CASE r.Tipo
-                    WHEN 'me gusta' THEN 1
-                    WHEN 'me encanta' THEN 2
-                    WHEN 'me asombra' THEN 1.5
+                    WHEN 'Me gusta' THEN 1
+                    WHEN 'Me encanta' THEN 2
+                    WHEN 'Me asombra' THEN 1.5
                     ELSE 0
                 END
             ) AS puntos_reacciones
@@ -69,9 +93,9 @@ WITH
     puntaje_reacciones AS (
         SELECT p.IDU, SUM(
                 CASE r.Tipo
-                    WHEN 'me gusta' THEN 1
-                    WHEN 'me encanta' THEN 2
-                    WHEN 'me asombra' THEN 1.5
+                    WHEN 'Me gusta' THEN 1
+                    WHEN 'Me encanta' THEN 2
+                    WHEN 'Me asombra' THEN 1.5
                     ELSE 0
                 END
             ) AS puntos_reacciones
@@ -200,9 +224,9 @@ WITH
     puntaje_reacciones AS (
         SELECT p.IDU, SUM(
                 CASE r.Tipo
-                    WHEN 'me gusta' THEN 1
-                    WHEN 'me encanta' THEN 2
-                    WHEN 'me asombra' THEN 1.5
+                    WHEN 'Me gusta' THEN 1
+                    WHEN 'Me encanta' THEN 2
+                    WHEN 'Me asombra' THEN 1.5
                     ELSE 0
                 END
             ) AS puntos_reacciones
@@ -376,16 +400,16 @@ GROUP BY
 ORDER BY ti.puntaje DESC, ti.IDU ASC, IncrementoPorcentual DESC;
 
 -- ============================================================
--- H.4: Conversión de usuarios que reaccionan a publicaciones
+-- H.4: Tasa de conversión de usuarios que reaccionan a publicaciones
 -- de los influencers y compran una especie relacionada
 -- ============================================================
 WITH
     puntaje_reacciones AS (
         SELECT p.IDU, SUM(
                 CASE r.Tipo
-                    WHEN 'me gusta' THEN 1
-                    WHEN 'me encanta' THEN 2
-                    WHEN 'me asombra' THEN 1.5
+                    WHEN 'Me gusta' THEN 1
+                    WHEN 'Me encanta' THEN 2
+                    WHEN 'Me asombra' THEN 1.5
                     ELSE 0
                 END
             ) AS puntos_reacciones
@@ -422,17 +446,22 @@ WITH
             top_influencers ti
             INNER JOIN Publicacion p ON p.IDU = ti.IDU
             INNER JOIN Especie e ON LOWER(p.Texto) LIKE CONCAT(
-                '%', LOWER(TRIM(e.NombreComun)), '%'
+                '%',
+                LOWER(TRIM(e.NombreComun)),
+                '%'
             )
             OR LOWER(p.Texto) LIKE CONCAT(
-                '%', LOWER(TRIM(e.NombreCientifico)), '%'
+                '%',
+                LOWER(TRIM(e.NombreCientifico)),
+                '%'
             )
         GROUP BY
             p.IDU,
             e.IDProd
         UNION ALL
         SELECT c.IDU, c.IDProd, COUNT(*) AS cantidad
-        FROM top_influencers ti
+        FROM
+            top_influencers ti
             INNER JOIN Contribucion c ON c.IDU = ti.IDU
         GROUP BY
             c.IDU,
@@ -477,7 +506,8 @@ WITH
         SELECT DISTINCT
             p.IDU AS Influencer,
             r.IDU AS UsuarioReactor
-        FROM top_influencers ti
+        FROM
+            top_influencers ti
             INNER JOIN Publicacion p ON p.IDU = ti.IDU
             INNER JOIN Reaccionar r ON r.IDPub = p.IDPub
     ),
