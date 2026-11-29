@@ -512,7 +512,7 @@ def gen_publicaciones(n, n_usuarios, n_videos):
 
 def gen_comentar(n, n_usuarios, n_publicaciones):
     pares = unique_pairs(n_usuarios, n_publicaciones, n)
-    return [(u, p, random.choice(COMENTARIOS_POOL), random_date(1, 5 * 365).isoformat()) for u, p in pares]
+    return [(u, p, random.choice(COMENTARIOS_POOL), None, random_date(1, 5 * 365).isoformat()) for u, p in pares]
 
 
 def gen_reaccionar(n, n_usuarios, n_publicaciones):
@@ -645,15 +645,18 @@ CREATE TABLE IF NOT EXISTS Publicacion(
     PRIMARY KEY (IDPub)
 );
 
--- Crear tabla Comentar
+-- Crear tabla Comentar (extendida para soportar hilos de conversacion)
 CREATE TABLE IF NOT EXISTS Comentar(
+    IDComentario INT NOT NULL AUTO_INCREMENT,
     IDU INT NOT NULL,
     IDPub INT NOT NULL,
     Comentario VARCHAR(400) NOT NULL,
+    IDComentarioPadre INT NULL,
     Fecha DATE NOT NULL,
-    PRIMARY KEY(IDU, IDPub),
+    PRIMARY KEY(IDComentario),
     FOREIGN KEY cal_usuario(IDU) REFERENCES Usuario(IDU) ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY cal_pub(IDPub) REFERENCES Publicacion(IDPub) ON DELETE RESTRICT ON UPDATE CASCADE
+    FOREIGN KEY cal_pub(IDPub) REFERENCES Publicacion(IDPub) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY cal_comentario_padre(IDComentarioPadre) REFERENCES Comentar(IDComentario) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- Crear tabla Reaccionar
@@ -825,7 +828,7 @@ def build_sql(config, seed=None):
     comentarios = gen_comentar(config["comentarios"], config["usuarios"], config["publicaciones"])
     log(f"  -> {len(comentarios):,} filas")
     parts.append("\n-- Insertar datos en Comentar")
-    parts.append(insert_statement("Comentar", ["IDU", "IDPub", "Comentario", "Fecha"], comentarios))
+    parts.append(insert_statement("Comentar", ["IDU", "IDPub", "Comentario", "IDComentarioPadre", "Fecha"], comentarios))
 
     log("Generando Reaccionar...")
     reacciones = gen_reaccionar(config["reacciones"], config["usuarios"], config["publicaciones"])
