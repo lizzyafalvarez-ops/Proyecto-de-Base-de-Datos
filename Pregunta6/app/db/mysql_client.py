@@ -1,8 +1,8 @@
 """Small parameterized MySQL client."""
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from urllib.parse import urlparse
-from typing import Iterator
 
 try:
     import mysql.connector
@@ -39,5 +39,17 @@ class MySQLClient:
             try:
                 cursor.execute(sql, params)
                 return list(cursor.fetchall())
+            finally:
+                cursor.close()
+
+    def call_procedure(self, name: str, params: tuple = ()) -> list[dict]:
+        with self.connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            try:
+                cursor.callproc(name, params)
+                rows = []
+                for result in cursor.stored_results():
+                    rows.extend(result.fetchall())
+                return rows
             finally:
                 cursor.close()

@@ -1,6 +1,7 @@
 """Profile and inclusive-date activity analysis."""
 
 from datetime import date
+
 from app.db.mysql_client import MySQLClient
 
 
@@ -37,7 +38,5 @@ def get_profile_and_activity(
     if not profiles:
         raise LookupError("No existe un usuario con ese IDU.")
 
-    rows = client.fetch_all(
-        "CALL sp_analisis_usuario(%s, %s, %s)", (idu, start, end)
-    )
+    rows = client.call_procedure("sp_analisis_usuario", (idu, start, end))
     return profiles[0], rows

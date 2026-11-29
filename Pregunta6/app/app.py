@@ -1,7 +1,7 @@
 """AquaLife assignment dashboard."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 PREGUNTA6_DIR = Path(__file__).resolve().parents[1]
 if str(PREGUNTA6_DIR) not in sys.path:
@@ -17,7 +17,6 @@ from app.db.mongo_client import SpeciesMongoClient
 from app.db.mysql_client import MySQLClient
 from app.db.query_allowlist import QUERIES
 from app.services import conversations, procedures, products, species
-
 
 st.set_page_config(
     page_title="AquaLife - Panel de análisis",
@@ -49,8 +48,13 @@ st.title("AquaLife")
 st.caption("Panel local de análisis de tareas MySQL y MongoDB")
 
 tab_queries, tab_profile, tab_threads, tab_species, tab_products = st.tabs(
-    ["Consultas anteriores", "Perfil y actividad", "Conversaciones",
-     "Especies", "Productos"]
+    [
+        "Consultas anteriores",
+        "Perfil y actividad",
+        "Conversaciones",
+        "Especies",
+        "Productos",
+    ]
 )
 
 with tab_queries:
@@ -122,7 +126,8 @@ with tab_threads:
                 [int(row["IDConv"]) for row in conversation_rows],
                 format_func=lambda value: next(
                     f"{row['IDConv']} — {row['Titulo']} ({row['Estado']})"
-                    for row in conversation_rows if row["IDConv"] == value
+                    for row in conversation_rows
+                    if row["IDConv"] == value
                 ),
             )
             try:
@@ -143,15 +148,20 @@ with tab_threads:
                 user_id = st.number_input("IDU", min_value=1, value=1, step=1)
                 parent_id = st.number_input(
                     "ID comentario padre (0 para raíz)",
-                    min_value=0, value=0, step=1,
+                    min_value=0,
+                    value=0,
+                    step=1,
                 )
                 text = st.text_area("Comentario", max_chars=400)
                 submitted = st.form_submit_button("Publicar comentario")
                 if submitted:
                     try:
                         inserted = conversations.create_comment(
-                            mysql, conversation_id, int(user_id),
-                            int(parent_id) if parent_id else None, text,
+                            mysql,
+                            conversation_id,
+                            int(user_id),
+                            int(parent_id) if parent_id else None,
+                            text,
                         )
                         st.success(
                             f"Comentario insertado correctamente "
@@ -169,11 +179,12 @@ with tab_species:
     with col1:
         search_text = st.text_input("Nombre")
     with col2:
-        category = st.selectbox("Categoría", ["", "Pez", "Planta", "Invertebrado"])
-    with col3:
-        water = st.selectbox(
-            "Tipo de agua", ["", "Agua dulce tropical", "Agua salada"]
+        category = st.selectbox(
+            "Categoría",
+            ["", "Pez", "Planta Acuática", "Invertebrado", "Coral"],
         )
+    with col3:
+        water = st.selectbox("Tipo de agua", ["", "Agua dulce tropical", "Agua salada"])
     if st.button("Buscar especies", type="primary", key="search_species"):
         try:
             filters = species.build_species_filter(search_text, category, water)
@@ -184,13 +195,15 @@ with tab_species:
                 frame_rows = []
                 for record in records:
                     primary = record["documento_principal"]
-                    frame_rows.append({
-                        "Nombre común": primary.get("nombre_comun"),
-                        "Nombre científico": primary.get("nombre_cientifico"),
-                        "Categoría": primary.get("categoria"),
-                        "Tanque mínimo": primary.get("litros_minimos_tanque"),
-                        "Tipo de agua": primary.get("tipo_agua"),
-                    })
+                    frame_rows.append(
+                        {
+                            "Nombre común": primary.get("nombre_comun"),
+                            "Nombre científico": primary.get("nombre_cientifico"),
+                            "Categoría": primary.get("categoria"),
+                            "Tanque mínimo": primary.get("litros_minimos_tanque"),
+                            "Tipo de agua": primary.get("tipo_agua"),
+                        }
+                    )
                 st.dataframe(pd.DataFrame(frame_rows), use_container_width=True)
                 st.caption(f"{len(records)} especie(s) encontrada(s)")
         except Exception as error:
@@ -213,7 +226,7 @@ with tab_products:
             st.dataframe(pd.DataFrame(audit_rows), use_container_width=True)
         else:
             st.caption("Sin registros de auditoría; ejecute Pregunta6/Pregunta6.sql.")
-    except Exception as error:
+    except Exception:
         st.warning(
             "La auditoría aún no está configurada. "
             "Revise y ejecute manualmente Pregunta6/Pregunta6.sql."
@@ -226,19 +239,22 @@ with tab_products:
                 [int(row["IDProd"]) for row in product_rows],
                 format_func=lambda value: next(
                     f"{row['IDProd']} — {row['Nombre']} (${row['Precio']})"
-                    for row in product_rows if row["IDProd"] == value
+                    for row in product_rows
+                    if row["IDProd"] == value
                 ),
             )
             new_price = st.number_input(
-                "Nuevo precio", min_value=0.01, max_value=1000000.0,
-                value=1.0, step=0.50, format="%.2f",
+                "Nuevo precio",
+                min_value=0.01,
+                max_value=1000000.0,
+                value=1.0,
+                step=0.50,
+                format="%.2f",
             )
             submitted = st.form_submit_button("Actualizar precio")
             if submitted:
                 try:
-                    result = products.update_price(
-                        mysql, int(product_id), new_price
-                    )
+                    result = products.update_price(mysql, int(product_id), new_price)
                     st.success(
                         f"Precio actualizado a {result['PrecioNuevo']} "
                         "y auditoría confirmada."
