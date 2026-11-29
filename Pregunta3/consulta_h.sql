@@ -418,7 +418,9 @@ WITH
     ),
     interacciones_especie AS (
         SELECT p.IDU, e.IDProd, COUNT(*) AS cantidad
-        FROM Publicacion p
+        FROM
+            top_influencers ti
+            INNER JOIN Publicacion p ON p.IDU = ti.IDU
             INNER JOIN Especie e ON LOWER(p.Texto) LIKE CONCAT(
                 '%', LOWER(TRIM(e.NombreComun)), '%'
             )
@@ -430,19 +432,22 @@ WITH
             e.IDProd
         UNION ALL
         SELECT c.IDU, c.IDProd, COUNT(*) AS cantidad
-        FROM Contribucion c
+        FROM top_influencers ti
+            INNER JOIN Contribucion c ON c.IDU = ti.IDU
         GROUP BY
             c.IDU,
             c.IDProd
         UNION ALL
         SELECT c.IDUC, c.IDProd, SUM(c.Cantidad) AS cantidad
-        FROM Compra c
+        FROM top_influencers ti
+            INNER JOIN Compra c ON c.IDUC = ti.IDU
         GROUP BY
             c.IDUC,
             c.IDProd
         UNION ALL
         SELECT g.IDU, g.IDProd, COUNT(*) AS cantidad
-        FROM Gustar g
+        FROM top_influencers ti
+            INNER JOIN Gustar g ON g.IDU = ti.IDU
         GROUP BY
             g.IDU,
             g.IDProd
@@ -472,7 +477,8 @@ WITH
         SELECT DISTINCT
             p.IDU AS Influencer,
             r.IDU AS UsuarioReactor
-        FROM Publicacion p
+        FROM top_influencers ti
+            INNER JOIN Publicacion p ON p.IDU = ti.IDU
             INNER JOIN Reaccionar r ON r.IDPub = p.IDPub
     ),
     usuarios_convertidos AS (
