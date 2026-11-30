@@ -27,55 +27,123 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    :root { --primary: #0077B6; --accent: #00A8A8; }
-    .stApp { background: #FFFFFF; color: #1A1A1A; }
-    [data-testid="stMetricValue"] { color: #0077B6; }
-    /* Etiquetas legibles y oscuras */
-    label, .stCaption, p, span, div, h1, h2, h3, h4, h5, h6 {
-        color: #1A1A1A !important;
+    :root {
+        --primary: #0077B6;
+        --primary-dark: #005F8A;
+        --text: #1A1A1A;
+        --muted: #4B5563;
+        --border: #9CA3AF;
+        --surface: #FFFFFF;
+        --surface-alt: #F3F4F6;
     }
-    /* Inputs: fondo oscuro, letra blanca para contraste */
-    .stTextInput > div > div > input,
-    .stNumberInput > div > div > input,
-    .stTextArea > div > div > textarea,
-    .stSelectbox > div > div > select,
-    .stDateInput > div > div > input {
-        color: #000000 !important;
-        background-color: #FFFFFF !important;
-        border: 1px solid #999999 !important;
+
+    /* Base clara fija */
+    .stApp { background: var(--surface); color: var(--text); }
+    [data-testid="stHeader"] { background: var(--surface); }
+
+    /* Texto: solo contenido, NO div/span genericos (rompian botones y menus) */
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+    .stMarkdown, .stMarkdown p, .stMarkdown li,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label { color: var(--text) !important; }
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] p { color: var(--muted) !important; }
+
+    /* Metricas */
+    [data-testid="stMetricValue"] { color: var(--primary) !important; }
+    [data-testid="stMetricLabel"] p { color: var(--muted) !important; }
+
+    /* Pestanas */
+    .stTabs [data-baseweb="tab"] p { color: var(--muted) !important; }
+    .stTabs [aria-selected="true"] p {
+        color: var(--primary) !important;
+        font-weight: 600;
     }
-    /* Selectbox desplegado */
-    .stSelectbox > div > div {
-        color: #000000 !important;
-        background-color: #FFFFFF !important;
+
+    /* Campos de texto, numero, fecha y area de texto */
+    [data-baseweb="input"],
+    [data-baseweb="base-input"],
+    [data-baseweb="textarea"] {
+        background-color: var(--surface) !important;
+        border-color: var(--border) !important;
     }
-    .stSelectbox > div > div > div {
-        color: #000000 !important;
-        background-color: #FFFFFF !important;
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    .stDateInput input {
+        color: var(--text) !important;
+        -webkit-text-fill-color: var(--text) !important;
+        background-color: var(--surface) !important;
     }
-    /* Placeholder gris claro */
-    .stTextInput input::placeholder,
-    .stTextArea textarea::placeholder {
-        color: #666666 !important;
+    input::placeholder, textarea::placeholder {
+        color: #6B7280 !important;
+        -webkit-text-fill-color: #6B7280 !important;
+        opacity: 1;
     }
-    /* Calendario / datepicker: asegurar contraste */
-    input[type="date"] {
-        color: #000000 !important;
-        background-color: #FFFFFF !important;
+    .stNumberInput button {
+        background-color: var(--surface-alt) !important;
+        color: var(--text) !important;
     }
-    /* Botones */
-    .stButton > button {
-        color: #FFFFFF !important;
-        background-color: #0077B6 !important;
+
+    /* Selectbox (cerrado) */
+    [data-baseweb="select"] > div {
+        background-color: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text) !important;
+    }
+    [data-baseweb="select"] span,
+    [data-baseweb="select"] div { color: var(--text) !important; }
+    [data-baseweb="select"] svg { fill: var(--text) !important; }
+
+    /* Selectbox (lista desplegada) y calendario: viven en un portal */
+    [data-baseweb="popover"] [data-baseweb="menu"],
+    [data-baseweb="popover"] ul,
+    [data-baseweb="popover"] [role="listbox"],
+    [data-baseweb="calendar"] {
+        background-color: var(--surface) !important;
+    }
+    [data-baseweb="popover"] li,
+    [data-baseweb="popover"] [role="option"],
+    [data-baseweb="popover"] [role="option"] div,
+    [data-baseweb="calendar"] div,
+    [data-baseweb="calendar"] button {
+        color: var(--text) !important;
+    }
+    [data-baseweb="popover"] li:hover,
+    [data-baseweb="popover"] [role="option"]:hover,
+    [data-baseweb="popover"] [aria-selected="true"] {
+        background-color: #E0F2FE !important;
+    }
+
+    /* Botones: fondo azul y texto blanco (incluye el <p> interno) */
+    .stButton > button,
+    [data-testid="stFormSubmitButton"] > button,
+    .stFormSubmitButton > button {
+        background-color: var(--primary) !important;
         border: none !important;
+        border-radius: 6px;
     }
-    .stButton > button:hover {
-        background-color: #005f8a !important;
+    .stButton > button p,
+    .stButton > button span,
+    [data-testid="stFormSubmitButton"] > button p,
+    [data-testid="stFormSubmitButton"] > button span,
+    .stFormSubmitButton > button p {
+        color: #FFFFFF !important;
     }
-    /* Dataframe: texto oscuro sobre fondo claro */
-    .stDataFrame {
-        color: #1A1A1A !important;
+    .stButton > button:hover,
+    [data-testid="stFormSubmitButton"] > button:hover,
+    .stFormSubmitButton > button:hover {
+        background-color: var(--primary-dark) !important;
     }
+
+    /* Formularios */
+    [data-testid="stForm"] {
+        border: 1px solid #D1D5DB;
+        background: var(--surface-alt);
+    }
+
+    /* Tablas */
+    .stDataFrame { color: var(--text) !important; }
     </style>
     """,
     unsafe_allow_html=True,
