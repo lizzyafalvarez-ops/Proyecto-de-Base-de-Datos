@@ -106,8 +106,7 @@ with tab_queries:
             show_error(error)
 
     st.caption(
-        "Las consultas se leen de Pregunta3/*.sql. La consulta 3.i no está en el "
-        "allowlist porque requiere objetos (_resumen_ventas) que no existen en el esquema."
+        "Las consultas se leen de Pregunta3/*.sql."
     )
 
 with tab_profile:

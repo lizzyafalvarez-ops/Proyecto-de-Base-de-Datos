@@ -50,6 +50,11 @@ QUERIES = (
         "3.e — Vendedores mejor calificados",
         _read_sql("consulta_e.sql"),
     ),
+    AllowlistQuery(
+        "consulta_i.sql",
+        "3.i — Patrones anómalos en vendedores",
+        _read_sql("consulta_i.sql"),
+    ),
 )
 
 
