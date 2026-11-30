@@ -26,7 +26,7 @@
 USE AquaLife;
 
 SELECT
-    u.IDU AS IDVendedor,
+    c_agg.IDUV AS IDVendedor,
     u.Nombre AS NombreVendedor,
     u.Email AS EmailVendedor,
     u.DireccionParticular AS DireccionVendedor,
