@@ -10,28 +10,25 @@
 --
 -- Diseno:
 --   - Se usa una fecha de referencia fija (2026-01-01) en lugar de
---     CURDATE() para garantizar reproducibilidad, dado que los datos
---     del generador usan esa misma fecha como base para calcular
---     las fechas relativas.
+--     CURDATE() para garantizar reproducibilidad.
 --   - La edad se calcula con TIMESTAMPDIFF(YEAR, ...) entre la fecha
 --     de nacimiento y la fecha de referencia.
 --   - Los rangos se agrupan de 10 en 10 anos: 1-10, 11-20, 21-30, etc.
 --   - Se devuelve la cantidad de usuarios y el porcentaje por rango.
 --   - Los rangos se ordenan ascendente por el limite inferior del rango.
+--
+-- NOTA: Toda la consulta es una sola sentencia SQL sin depender de
+-- variables de sesión, para que funcione correctamente en Streamlit.
 -- ============================================================
 
 USE AquaLife;
 
--- Fecha de referencia para el calculo de edades (2026-01-01, misma que
--- usa el generador de datos como DEFAULT_REFERENCE_DATE).
-SET @fecha_referencia = '2026-01-01';
-
 WITH edades AS (
     SELECT
         IDU,
-        TIMESTAMPDIFF(YEAR, FechaDeNacimiento, @fecha_referencia) AS Edad
+        TIMESTAMPDIFF(YEAR, FechaDeNacimiento, '2026-01-01') AS Edad
     FROM Usuario
-    WHERE FechaDeNacimiento <= @fecha_referencia
+    WHERE FechaDeNacimiento <= '2026-01-01'
 ),
 rangos AS (
     SELECT
