@@ -1,42 +1,67 @@
-"""Hierarchical MySQL conversation operations."""
+"""Hierarchical MySQL conversation operations over the extended Comentar table."""
 
 from app.db.mysql_client import MySQLClient
 
 
 def list_conversations(client: MySQLClient) -> list[dict]:
+    """Return publication threads that have at least one root comment.
+
+    Each row represents a conversation thread rooted at a publication.
+    IDPub is used as the conversation identifier.
+    """
     return client.fetch_all(
         """
-        SELECT c.IDConv, c.Titulo, c.Estado,
-               COUNT(cc.IDComentario) AS Comentarios
-        FROM Conversacion c
-        LEFT JOIN ComentarioConversacion cc ON cc.IDConv = c.IDConv
-        GROUP BY c.IDConv, c.Titulo, c.Estado
-        ORDER BY c.IDConv
+        SELECT
+            p.IDPub AS IDConv,
+            p.Texto AS Titulo,
+            'activa' AS Estado,
+            COUNT(c.IDComentario) AS Comentarios
+        FROM Publicacion p
+        INNER JOIN Comentar c ON c.IDPub = p.IDPub
+            AND c.IDComentarioPadre IS NULL
+        GROUP BY p.IDPub, p.Texto
+        ORDER BY p.IDPub
         """
     )
 
 
 def get_thread(client: MySQLClient, conversation_id: int) -> list[dict]:
+    """Return the full comment thread for a publication (conversation_id = IDPub).
+
+    Uses a recursive CTE to walk from root comments down to all replies.
+    """
     if conversation_id < 1:
         raise ValueError("El ID de conversación debe ser positivo.")
     return client.fetch_all(
         """
         WITH RECURSIVE arbol AS (
-            SELECT cc.IDComentario, cc.IDComentarioPadre, cc.IDConv,
-                   cc.IDU, u.Nombre, cc.Texto, cc.Fecha,
-                   0 AS Nivel,
-                   CAST(LPAD(cc.IDComentario, 10, '0') AS CHAR(1000)) AS Ruta
-            FROM ComentarioConversacion cc
-            JOIN Usuario u ON u.IDU = cc.IDU
-            WHERE cc.IDConv = %s AND cc.IDComentarioPadre IS NULL
+            SELECT
+                c.IDComentario,
+                c.IDComentarioPadre,
+                c.IDPub,
+                c.IDU,
+                u.Nombre,
+                c.Comentario AS Texto,
+                c.Fecha,
+                0 AS Nivel,
+                CAST(LPAD(c.IDComentario, 10, '0') AS CHAR(1000)) AS Ruta
+            FROM Comentar c
+            JOIN Usuario u ON u.IDU = c.IDU
+            WHERE c.IDPub = %s AND c.IDComentarioPadre IS NULL
             UNION ALL
-            SELECT cc.IDComentario, cc.IDComentarioPadre, cc.IDConv,
-                   cc.IDU, u.Nombre, cc.Texto, cc.Fecha,
-                   ar.Nivel + 1,
-                   CONCAT(ar.Ruta, '.', LPAD(cc.IDComentario, 10, '0'))
-            FROM ComentarioConversacion cc
-            JOIN arbol ar ON cc.IDComentarioPadre = ar.IDComentario
-            JOIN Usuario u ON u.IDU = cc.IDU
+            SELECT
+                c.IDComentario,
+                c.IDComentarioPadre,
+                c.IDPub,
+                c.IDU,
+                u.Nombre,
+                c.Comentario AS Texto,
+                c.Fecha,
+                ar.Nivel + 1,
+                CONCAT(ar.Ruta, '.', LPAD(c.IDComentario, 10, '0'))
+            FROM Comentar c
+            JOIN arbol ar ON c.IDComentarioPadre = ar.IDComentario
+            JOIN Usuario u ON u.IDU = c.IDU
         )
         SELECT * FROM arbol ORDER BY Ruta
         """,
@@ -51,8 +76,12 @@ def create_comment(
     parent_id: int | None,
     text: str,
 ) -> dict:
+    """Insert a new comment (root or reply) into Comentar.
+
+    conversation_id is interpreted as IDPub.
+    """
     if not 1 <= conversation_id:
-        raise ValueError("Conversación inválida.")
+        raise ValueError("Publicación inválida.")
     if not 1 <= user_id:
         raise ValueError("Usuario inválido.")
     text = text.strip()
@@ -62,42 +91,42 @@ def create_comment(
     with client.connection() as connection:
         cursor = connection.cursor(dictionary=True)
         try:
+            # Validate publication exists
             cursor.execute(
-                "SELECT Estado FROM Conversacion WHERE IDConv = %s",
+                "SELECT IDPub FROM Publicacion WHERE IDPub = %s",
                 (conversation_id,),
             )
-            conversation = cursor.fetchone()
-            if not conversation:
-                raise LookupError("La conversación no existe.")
-            if conversation["Estado"] != "activa":
-                raise PermissionError("Solo se permiten comentarios en conversaciones activas.")
+            if not cursor.fetchone():
+                raise LookupError("La publicación no existe.")
 
+            # Validate user exists
             cursor.execute("SELECT IDU FROM Usuario WHERE IDU = %s", (user_id,))
             if not cursor.fetchone():
                 raise LookupError("El usuario no existe.")
 
+            # If parent_id given, validate it belongs to same publication
             if parent_id is not None:
                 cursor.execute(
                     """
-                    SELECT IDComentario FROM ComentarioConversacion
-                    WHERE IDComentario = %s AND IDConv = %s
+                    SELECT IDComentario FROM Comentar
+                    WHERE IDComentario = %s AND IDPub = %s
                     """,
                     (parent_id, conversation_id),
                 )
                 if not cursor.fetchone():
-                    raise ValueError("El comentario padre no pertenece a la conversación.")
+                    raise ValueError("El comentario padre no pertenece a la publicación.")
 
             cursor.execute(
                 """
-                INSERT INTO ComentarioConversacion
-                    (IDConv, IDU, IDComentarioPadre, Texto)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO Comentar
+                    (IDU, IDPub, Comentario, IDComentarioPadre, Fecha)
+                VALUES (%s, %s, %s, %s, CURDATE())
                 """,
-                (conversation_id, user_id, parent_id, text),
+                (user_id, conversation_id, text, parent_id),
             )
             comment_id = cursor.lastrowid
             cursor.execute(
-                "SELECT * FROM ComentarioConversacion WHERE IDComentario = %s",
+                "SELECT * FROM Comentar WHERE IDComentario = %s",
                 (comment_id,),
             )
             inserted = cursor.fetchone()

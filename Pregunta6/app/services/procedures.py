@@ -25,11 +25,7 @@ def get_profile_and_activity(
     profiles = client.fetch_all(
         """
         SELECT u.IDU, u.Nombre, u.Email, u.DireccionParticular,
-               u.FechaDeNacimiento,
-               (SELECT COUNT(*) FROM Compra c
-                WHERE c.IDUC = u.IDU) AS Compras,
-               (SELECT COUNT(*) FROM Compra c
-                WHERE c.IDUV = u.IDU) AS Ventas
+               u.FechaDeNacimiento
         FROM Usuario u
         WHERE u.IDU = %s
         """,

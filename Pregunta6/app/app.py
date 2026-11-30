@@ -83,8 +83,8 @@ with tab_queries:
             show_error(error)
 
     st.caption(
-        "consulta_i.sql no está disponible: la tabla/objeto `_resumen_ventas` "
-        "no existe en el esquema o generador del repositorio."
+        "Las consultas se leen de Pregunta3/*.sql. La consulta 3.i no está en el "
+        "allowlist porque requiere objetos (_resumen_ventas) que no existen en el esquema."
     )
 
 with tab_profile:
@@ -102,9 +102,9 @@ with tab_profile:
                 mysql, int(idu), start, end
             )
             m1, m2, m3 = st.columns(3)
-            m1.metric("Compras", profile["Compras"])
-            m2.metric("Ventas", profile["Ventas"])
-            m3.metric("Eventos", len(rows))
+            m1.metric("Publicaciones", profile.get("TotalPublicaciones", "—"))
+            m2.metric("Compras", profile.get("TotalCompras", "—"))
+            m3.metric("Gasto", f"${profile.get('MontoGastado', 0):,.2f}")
             st.dataframe(pd.DataFrame([profile]), use_container_width=True)
             if rows:
                 st.dataframe(pd.DataFrame(rows), use_container_width=True)
