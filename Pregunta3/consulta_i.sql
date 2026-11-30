@@ -17,10 +17,10 @@
 -- Para cada vendedor sospechoso se genera un "índice de sospecha"
 -- ponderado y se listan las evidencias específicas detectadas.
 --
--- NOTA: El archivo original referenciaba el CTE _resumen_ventas sin
--- definirlo, lo que hacía que la consulta fallara. Se añade la definición
--- de ese CTE al inicio y se eliminan los bloques de depuración con IDs
--- hardcodeados (1316, 1552, 345, 363, 205) que sobraban al final.
+-- NOTA: Si no hay resultados, es porque los datos generados aleatoriamente
+-- no contienen patrones anómalos. Para probar, inserte compras con precios
+-- muy diferentes para el mismo producto del mismo vendedor, o calificaciones
+-- polarizadas (muchos 1 y muchos 5).
 -- ============================================================
 
 SET SESSION group_concat_max_len = 1000000;
