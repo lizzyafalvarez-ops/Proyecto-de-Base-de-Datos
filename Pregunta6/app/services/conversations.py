@@ -1,6 +1,6 @@
 """Hierarchical MySQL conversation operations over the extended Comentar table."""
 
-from app.db.mysql_client import MySQLClient
+from db.mysql_client import MySQLClient
 
 
 def list_conversations(client: MySQLClient) -> list[dict]:

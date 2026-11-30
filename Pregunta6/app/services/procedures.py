@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from app.db.mysql_client import MySQLClient
+from db.mysql_client import MySQLClient
 
 
 def validate_id(idu: int) -> int:

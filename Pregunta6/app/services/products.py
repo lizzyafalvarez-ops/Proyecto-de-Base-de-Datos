@@ -1,7 +1,7 @@
 """Safe product price operations and audit review."""
 
 from decimal import Decimal, InvalidOperation
-from app.db.mysql_client import MySQLClient
+from db.mysql_client import MySQLClient
 
 
 def validate_price(value: float | str | Decimal) -> Decimal:
