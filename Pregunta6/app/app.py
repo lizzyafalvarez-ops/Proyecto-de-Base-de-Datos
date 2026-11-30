@@ -28,8 +28,31 @@ st.markdown(
     """
     <style>
     :root { --primary: #0077B6; --accent: #00A8A8; }
-    .stApp { background: #F4F9FC; color: #16324F; }
+    .stApp { background: #FFFFFF; color: #1A1A1A; }
     [data-testid="stMetricValue"] { color: #0077B6; }
+    /* Oscurecer etiquetas y textos de inputs para mayor legibilidad */
+    .stTextInput > div > div > input,
+    .stNumberInput > div > div > input,
+    .stTextArea > div > div > textarea,
+    .stSelectbox > div > div > select,
+    .stDateInput > div > div > input {
+        color: #000000 !important;
+        background-color: #FFFFFF !important;
+    }
+    .stSelectbox > div > div {
+        color: #000000 !important;
+    }
+    label, .stMarkdown, .stCaption, p, span, div {
+        color: #1A1A1A !important;
+    }
+    .stButton > button {
+        color: #FFFFFF !important;
+        background-color: #0077B6 !important;
+        border: none !important;
+    }
+    .stButton > button:hover {
+        background-color: #005f8a !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -165,9 +188,9 @@ with tab_threads:
                         )
                         st.success(
                             f"Comentario insertado correctamente "
-                            f"(ID {inserted['IDComentario']})."
+                            f"(ID {inserted['IDComentario']}). "
+                            "Seleccione otra conversación y vuelva para verlo."
                         )
-                        st.rerun()
                     except Exception as error:
                         show_error(error)
     except Exception as error:

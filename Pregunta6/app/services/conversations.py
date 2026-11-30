@@ -4,10 +4,11 @@ from db.mysql_client import MySQLClient
 
 
 def list_conversations(client: MySQLClient) -> list[dict]:
-    """Return publication threads that have at least one root comment.
+    """Return all publications as conversation threads.
 
-    Each row represents a conversation thread rooted at a publication.
+    Each row represents a publication that can host a conversation thread.
     IDPub is used as the conversation identifier.
+    Publications without comments show 0 comments.
     """
     return client.fetch_all(
         """
@@ -17,7 +18,7 @@ def list_conversations(client: MySQLClient) -> list[dict]:
             'activa' AS Estado,
             COUNT(c.IDComentario) AS Comentarios
         FROM Publicacion p
-        INNER JOIN Comentar c ON c.IDPub = p.IDPub
+        LEFT JOIN Comentar c ON c.IDPub = p.IDPub
             AND c.IDComentarioPadre IS NULL
         GROUP BY p.IDPub, p.Texto
         ORDER BY p.IDPub
