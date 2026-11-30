@@ -8,45 +8,57 @@
 --   - IDComentarioPadre: referencia al comentario padre (NULL = inicio de hilo)
 --
 -- Diseño: se extiende la tabla Comentar existente en lugar de crear
--- tablas paralelas, para mantener todos los comentarios (simples y
--- respuestas) en una sola estructura y cumplir con la orientación de
--- "modificar el diseño de la base de datos relacional".
+-- tablas paralelas, para cumplir con la orientación del proyecto.
+--
+-- COMPATIBILIDAD: Funciona en MySQL 5.7 y 8.0. Usa el enfoque de
+-- tabla temporal para evitar problemas al modificar la clave primaria
+-- cuando existen claves foráneas.
+--
+-- SUPOSICIÓN: Se ejecuta sobre el esquema original de Comentar
+-- (PK compuesta IDU+IDPub, sin IDComentario).
 -- ============================================================
 
 USE AquaLife;
 
--- ------------------------------------------------------------------
--- 1. Agregar columnas a Comentar (si no existen)
--- ------------------------------------------------------------------
-ALTER TABLE Comentar
-    ADD COLUMN IF NOT EXISTS IDComentario INT NOT NULL AUTO_INCREMENT FIRST,
-    ADD COLUMN IF NOT EXISTS IDComentarioPadre INT NULL AFTER Comentario,
-    ADD COLUMN IF NOT EXISTS Fecha DATE NOT NULL AFTER IDComentarioPadre;
-
--- Nota: MySQL no permite ADD COLUMN IF NOT EXISTS en todas las versiones.
--- Si falla, ejecutar los ALTER por separado.
+SET foreign_key_checks = 0;
 
 -- ------------------------------------------------------------------
--- 2. Ajustar claves: IDComentario como PK, IDComentarioPadre como FK auto-referencial
+-- 1. Crear tabla temporal con el nuevo esquema
 -- ------------------------------------------------------------------
--- Eliminar PK compuesta anterior si existe
-ALTER TABLE Comentar DROP PRIMARY KEY;
-
--- Agregar PK en IDComentario
-ALTER TABLE Comentar
-    MODIFY COLUMN IDComentario INT NOT NULL AUTO_INCREMENT,
-    ADD PRIMARY KEY (IDComentario);
-
--- Agregar FK auto-referencial para IDComentarioPadre
-ALTER TABLE Comentar
-    ADD CONSTRAINT fk_comentario_padre
-        FOREIGN KEY (IDComentarioPadre)
-        REFERENCES Comentar(IDComentario)
-        ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE Comentar_nuevo (
+    IDComentario INT NOT NULL AUTO_INCREMENT,
+    IDU INT NOT NULL,
+    IDPub INT NOT NULL,
+    Comentario VARCHAR(400) NOT NULL,
+    IDComentarioPadre INT NULL,
+    Fecha DATE NOT NULL DEFAULT '2026-01-01',
+    PRIMARY KEY (IDComentario),
+    FOREIGN KEY (IDU) REFERENCES Usuario(IDU),
+    FOREIGN KEY (IDPub) REFERENCES Publicacion(IDPub),
+    FOREIGN KEY (IDComentarioPadre) REFERENCES Comentar_nuevo(IDComentario) ON DELETE CASCADE,
+    INDEX idx_comentar_padre (IDComentarioPadre),
+    INDEX idx_comentar_pub (IDPub),
+    INDEX idx_comentar_usuario (IDU)
+);
 
 -- ------------------------------------------------------------------
--- 3. Trigger para prevenir ciclos en la jerarquía de comentarios
+-- 2. Copiar datos existentes (todos inician hilos, padre = NULL)
 -- ------------------------------------------------------------------
+INSERT INTO Comentar_nuevo (IDU, IDPub, Comentario, IDComentarioPadre, Fecha)
+SELECT IDU, IDPub, Comentario, NULL, '2026-01-01' FROM Comentar;
+
+-- ------------------------------------------------------------------
+-- 3. Dropear tabla original y renombrar la nueva
+-- ------------------------------------------------------------------
+DROP TABLE Comentar;
+RENAME TABLE Comentar_nuevo TO Comentar;
+
+SET foreign_key_checks = 1;
+
+-- ------------------------------------------------------------------
+-- 4. Trigger para prevenir ciclos en la jerarquía (INSERT)
+-- ------------------------------------------------------------------
+
 DELIMITER //
 
 DROP TRIGGER IF EXISTS trg_comentar_no_ciclo //
@@ -56,49 +68,31 @@ BEFORE INSERT ON Comentar
 FOR EACH ROW
 BEGIN
     DECLARE v_padre_id INT;
-    DECLARE v_abuelo_id INT;
     DECLARE v_profundidad INT DEFAULT 0;
-    DECLARE v_max_profundidad INT DEFAULT 100;
 
-    -- Si no tiene padre, no hay ciclo posible
-    IF NEW.IDComentarioPadre IS NULL THEN
-        LEAVE main_check;
-    END IF;
+    IF NEW.IDComentarioPadre IS NOT NULL THEN
+        -- No permitir que un comentario sea su propio padre
+        IF NEW.IDComentarioPadre = NEW.IDComentario THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un comentario no puede ser su propio padre';
+        END IF;
 
-    -- Verificar que el padre exista
-    SELECT IDComentario INTO v_padre_id
-    FROM Comentar
-    WHERE IDComentario = NEW.IDComentarioPadre;
-
-    IF v_padre_id IS NULL THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'El comentario padre no existe';
-    END IF;
-
-    -- No permitir que un comentario sea su propio padre
-    IF NEW.IDComentarioPadre = NEW.IDComentario THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Un comentario no puede ser su propio padre';
-    END IF;
-
-    -- Verificar ciclo ascendente: recorrer la cadena de padres hasta la raíz
-    main_check: BEGIN
-        SET v_abuelo_id = NEW.IDComentarioPadre;
-        WHILE v_abuelo_id IS NOT NULL AND v_profundidad < v_max_profundidad DO
-            SELECT IDComentarioPadre INTO v_abuelo_id
+        -- Verificar ciclo ascendente: recorrer la cadena de padres hasta la raíz
+        SET v_padre_id = NEW.IDComentarioPadre;
+        WHILE v_padre_id IS NOT NULL AND v_profundidad < 100 DO
+            SELECT IDComentarioPadre INTO v_padre_id
             FROM Comentar
-            WHERE IDComentario = v_abuelo_id;
+            WHERE IDComentario = v_padre_id;
 
-            IF v_abuelo_id = NEW.IDComentario THEN
+            IF v_padre_id = NEW.IDComentario THEN
                 SIGNAL SQLSTATE '45000'
                     SET MESSAGE_TEXT = 'Se detectó un ciclo en la jerarquía de comentarios';
             END IF;
 
             SET v_profundidad = v_profundidad + 1;
         END WHILE;
-    END;
-
-END//
+    END IF;
+END //
 
 DROP TRIGGER IF EXISTS trg_comentar_no_ciclo_update //
 
@@ -107,42 +101,30 @@ BEFORE UPDATE ON Comentar
 FOR EACH ROW
 BEGIN
     DECLARE v_padre_id INT;
-    DECLARE v_abuelo_id INT;
     DECLARE v_profundidad INT DEFAULT 0;
-    DECLARE v_max_profundidad INT DEFAULT 100;
 
-    IF NEW.IDComentarioPadre IS NULL THEN
-        LEAVE main_check_update;
-    END IF;
+    IF NEW.IDComentarioPadre IS NOT NULL THEN
+        -- No permitir que un comentario sea su propio padre
+        IF NEW.IDComentarioPadre = NEW.IDComentario THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un comentario no puede ser su propio padre';
+        END IF;
 
-    IF NEW.IDComentarioPadre = NEW.IDComentario THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Un comentario no puede ser su propio padre';
-    END IF;
-
-    main_check_update: BEGIN
-        SET v_abuelo_id = NEW.IDComentarioPadre;
-        WHILE v_abuelo_id IS NOT NULL AND v_profundidad < v_max_profundidad DO
-            SELECT IDComentarioPadre INTO v_abuelo_id
+        -- Verificar ciclo ascendente
+        SET v_padre_id = NEW.IDComentarioPadre;
+        WHILE v_padre_id IS NOT NULL AND v_profundidad < 100 DO
+            SELECT IDComentarioPadre INTO v_padre_id
             FROM Comentar
-            WHERE IDComentario = v_abuelo_id;
+            WHERE IDComentario = v_padre_id;
 
-            IF v_abuelo_id = NEW.IDComentario THEN
+            IF v_padre_id = NEW.IDComentario THEN
                 SIGNAL SQLSTATE '45000'
                     SET MESSAGE_TEXT = 'Se detectó un ciclo en la jerarquía de comentarios';
             END IF;
 
             SET v_profundidad = v_profundidad + 1;
         END WHILE;
-    END;
-
-END//
+    END IF;
+END //
 
 DELIMITER ;
-
--- ------------------------------------------------------------------
--- 4. Índices para mejorar consultas jerárquicas
--- ------------------------------------------------------------------
-CREATE INDEX IF NOT EXISTS idx_comentar_padre ON Comentar(IDComentarioPadre);
-CREATE INDEX IF NOT EXISTS idx_comentar_pub ON Comentar(IDPub);
-CREATE INDEX IF NOT EXISTS idx_comentar_usuario ON Comentar(IDU);
