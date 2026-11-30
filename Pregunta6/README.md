@@ -52,15 +52,18 @@ ambas partes quedan dentro del mismo documento de especie.
 Desde la raíz del proyecto:
 
 ```bash
-docker compose up -d
-cd Pregunta6/app
-pip install -r requirements.txt
-PYTHONPATH=.. streamlit run app.py
+docker compose up -d mysqllab mongo
+cd Pregunta6
+pip install -r app/requirements.txt
+PYTHONPATH=. streamlit run streamlit_app.py
 ```
 
 Ejecutar primero `Pregunta6/Pregunta6.sql` en la base `AquaLife` si el procedimiento,
 la tabla de auditoría o el trigger todavía no existen. Para cargar el modelo y datos
 de MongoDB, ejecutar también `Pregunta5/mongo/01_modelo_y_datos.js`.
+La pestaña de conversaciones requiere las tablas de Pregunta 4; ejecutar
+`Pregunta4/mysql/01_esquema.sql` y luego `Pregunta4/mysql/02_datos_prueba.sql` en
+`AquaLife`. El segundo archivo reinicia los datos de demostración de conversaciones.
 
 ## Pruebas
 
