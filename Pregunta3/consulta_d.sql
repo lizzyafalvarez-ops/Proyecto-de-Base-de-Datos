@@ -37,6 +37,7 @@ WITH contrib AS (
 ),
 ranking_especies AS (
     SELECT
+        IDTA,
         tipo_agua,
         NombreComun AS especie_mas_popular,
         Categoria AS categoria_de_la_especie,
