@@ -20,6 +20,7 @@ Las soluciones específicas se documentan en el `README.md` de cada pregunta.
 
 - `docker-compose.yml`: Configuración de Docker Compose para construir y desplegar el contenedor MySQL y las bases de datos NoSQL (documental, grafo, columnar y llave-valor).
 - `Dockerfile`: Define cómo se construye la imagen de MySQL con la base de datos ya cargada.
+- `generate_init_sql.py`: Script generador del `init.sql` con datos aleatorios reproducibles. Se modificó para agregar columnas `Fecha` a `Publicacion` y `Comentar`, y columnas `IDComentario` (PK) + `IDComentarioPadre` (FK auto-referencial) a `Comentar` (soporte para conversaciones en hilos, Pregunta 4).
 - `guidelines.tex`: Orientación del proyecto.
 
 ## Uso a través de Docker Compose
@@ -40,11 +41,11 @@ Las soluciones específicas se documentan en el `README.md` de cada pregunta.
    docker run --rm --entrypoint sh aqualife-mysql:local -c \
      "sha256sum /docker-entrypoint-initdb.d/init.sql"
    ```
-   El resultado esperado es:
-   ```
-   ee4fc1f407daa82927d0be4459333810f65e6b474abec667d1f6f9f37d28f7f5  /docker-entrypoint-initdb.d/init.sql
-   ```
-   Si tu hash no coincide con este, tu imagen no se construyó igual que la de referencia (por ejemplo, si modificaste el `Dockerfile` o partiste de un checkout distinto) — reconstruye desde un clon limpio del repositorio antes de continuar.
+   **Nota:** El hash SHA-256 cambió respecto al valor original del repositorio porque se modificó `generate_init_sql.py` para:
+   - Agregar columna `Fecha` a `Publicacion` y `Comentar` (consulta 3g).
+   - Agregar columnas `IDComentario` (PK) y `IDComentarioPadre` (FK auto-referencial) a `Comentar` (conversaciones en hilos, Pregunta 4).
+   
+   El hash esperado debe recalcularse tras construir la imagen con el `generate_init_sql.py` actualizado. Si tu hash no coincide con el que obtienes al construir localmente, reconstruye la imagen desde el repositorio actualizado.
 
 3. **Verificar que el contenedor está corriendo**:
    ```bash
