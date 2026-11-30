@@ -1,7 +1,7 @@
 """Safe product price operations and audit review."""
 
 from decimal import Decimal, InvalidOperation
-from app.db.mysql_client import MySQLClient
+from db.mysql_client import MySQLClient
 
 
 def validate_price(value: float | str | Decimal) -> Decimal:
@@ -24,20 +24,20 @@ def get_audit(client: MySQLClient, product_id: int | None = None) -> list[dict]:
     if product_id is None:
         return client.fetch_all(
             """
-            SELECT IDAuditoria, IDProd, PrecioAnterior, PrecioNuevo,
-                   FechaEvento, UsuarioDB
-            FROM Pregunta6_AuditoriaProducto
-            ORDER BY FechaEvento DESC, IDAuditoria DESC
+            SELECT IDHistorial, IDProd, PrecioAnterior, PrecioNuevo,
+                   FechaCambio, UsuarioCambio
+            FROM Historial_Precios
+            ORDER BY FechaCambio DESC, IDHistorial DESC
             LIMIT 100
             """
         )
     return client.fetch_all(
         """
-        SELECT IDAuditoria, IDProd, PrecioAnterior, PrecioNuevo,
-               FechaEvento, UsuarioDB
-        FROM Pregunta6_AuditoriaProducto
+        SELECT IDHistorial, IDProd, PrecioAnterior, PrecioNuevo,
+               FechaCambio, UsuarioCambio
+        FROM Historial_Precios
         WHERE IDProd = %s
-        ORDER BY FechaEvento DESC, IDAuditoria DESC
+        ORDER BY FechaCambio DESC, IDHistorial DESC
         """,
         (product_id,),
     )
@@ -69,11 +69,11 @@ def update_price(
             )
             cursor.execute(
                 """
-                SELECT IDAuditoria, IDProd, PrecioAnterior, PrecioNuevo,
-                       FechaEvento, UsuarioDB
-                FROM Pregunta6_AuditoriaProducto
+                SELECT IDHistorial, IDProd, PrecioAnterior, PrecioNuevo,
+                       FechaCambio, UsuarioCambio
+                FROM Historial_Precios
                 WHERE IDProd = %s
-                ORDER BY FechaEvento DESC, IDAuditoria DESC
+                ORDER BY FechaCambio DESC, IDHistorial DESC
                 LIMIT 1
                 """,
                 (product_id,),

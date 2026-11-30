@@ -3,20 +3,20 @@
 import sys
 from pathlib import Path
 
-PREGUNTA6_DIR = Path(__file__).resolve().parents[1]
-if str(PREGUNTA6_DIR) not in sys.path:
-    sys.path.insert(0, str(PREGUNTA6_DIR))
+APP_DIR = Path(__file__).resolve().parent
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
 
 from datetime import date
 
 import pandas as pd
 import streamlit as st
 
-from app.config import AppConfig
-from app.db.mongo_client import SpeciesMongoClient
-from app.db.mysql_client import MySQLClient
-from app.db.query_allowlist import QUERIES
-from app.services import conversations, procedures, products, species
+from config import AppConfig
+from db.mongo_client import SpeciesMongoClient
+from db.mysql_client import MySQLClient
+from db.query_allowlist import QUERIES
+from services import conversations, procedures, products, species
 
 st.set_page_config(
     page_title="AquaLife - Panel de análisis",
@@ -27,9 +27,123 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    :root { --primary: #0077B6; --accent: #00A8A8; }
-    .stApp { background: #F4F9FC; color: #16324F; }
-    [data-testid="stMetricValue"] { color: #0077B6; }
+    :root {
+        --primary: #0077B6;
+        --primary-dark: #005F8A;
+        --text: #1A1A1A;
+        --muted: #4B5563;
+        --border: #9CA3AF;
+        --surface: #FFFFFF;
+        --surface-alt: #F3F4F6;
+    }
+
+    /* Base clara fija */
+    .stApp { background: var(--surface); color: var(--text); }
+    [data-testid="stHeader"] { background: var(--surface); }
+
+    /* Texto: solo contenido, NO div/span genericos (rompian botones y menus) */
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+    .stMarkdown, .stMarkdown p, .stMarkdown li,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label { color: var(--text) !important; }
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] p { color: var(--muted) !important; }
+
+    /* Metricas */
+    [data-testid="stMetricValue"] { color: var(--primary) !important; }
+    [data-testid="stMetricLabel"] p { color: var(--muted) !important; }
+
+    /* Pestanas */
+    .stTabs [data-baseweb="tab"] p { color: var(--muted) !important; }
+    .stTabs [aria-selected="true"] p {
+        color: var(--primary) !important;
+        font-weight: 600;
+    }
+
+    /* Campos de texto, numero, fecha y area de texto */
+    [data-baseweb="input"],
+    [data-baseweb="base-input"],
+    [data-baseweb="textarea"] {
+        background-color: var(--surface) !important;
+        border-color: var(--border) !important;
+    }
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    .stDateInput input {
+        color: var(--text) !important;
+        -webkit-text-fill-color: var(--text) !important;
+        background-color: var(--surface) !important;
+    }
+    input::placeholder, textarea::placeholder {
+        color: #6B7280 !important;
+        -webkit-text-fill-color: #6B7280 !important;
+        opacity: 1;
+    }
+    .stNumberInput button {
+        background-color: var(--surface-alt) !important;
+        color: var(--text) !important;
+    }
+
+    /* Selectbox (cerrado) */
+    [data-baseweb="select"] > div {
+        background-color: var(--surface) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text) !important;
+    }
+    [data-baseweb="select"] span,
+    [data-baseweb="select"] div { color: var(--text) !important; }
+    [data-baseweb="select"] svg { fill: var(--text) !important; }
+
+    /* Selectbox (lista desplegada) y calendario: viven en un portal */
+    [data-baseweb="popover"] [data-baseweb="menu"],
+    [data-baseweb="popover"] ul,
+    [data-baseweb="popover"] [role="listbox"],
+    [data-baseweb="calendar"] {
+        background-color: var(--surface) !important;
+    }
+    [data-baseweb="popover"] li,
+    [data-baseweb="popover"] [role="option"],
+    [data-baseweb="popover"] [role="option"] div,
+    [data-baseweb="calendar"] div,
+    [data-baseweb="calendar"] button {
+        color: var(--text) !important;
+    }
+    [data-baseweb="popover"] li:hover,
+    [data-baseweb="popover"] [role="option"]:hover,
+    [data-baseweb="popover"] [aria-selected="true"] {
+        background-color: #E0F2FE !important;
+    }
+
+    /* Botones: fondo azul y texto blanco (incluye el <p> interno) */
+    .stButton > button,
+    [data-testid="stFormSubmitButton"] > button,
+    .stFormSubmitButton > button {
+        background-color: var(--primary) !important;
+        border: none !important;
+        border-radius: 6px;
+    }
+    .stButton > button p,
+    .stButton > button span,
+    [data-testid="stFormSubmitButton"] > button p,
+    [data-testid="stFormSubmitButton"] > button span,
+    .stFormSubmitButton > button p {
+        color: #FFFFFF !important;
+    }
+    .stButton > button:hover,
+    [data-testid="stFormSubmitButton"] > button:hover,
+    .stFormSubmitButton > button:hover {
+        background-color: var(--primary-dark) !important;
+    }
+
+    /* Formularios */
+    [data-testid="stForm"] {
+        border: 1px solid #D1D5DB;
+        background: var(--surface-alt);
+    }
+
+    /* Tablas */
+    .stDataFrame { color: var(--text) !important; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -83,8 +197,7 @@ with tab_queries:
             show_error(error)
 
     st.caption(
-        "consulta_i.sql no está disponible: la tabla/objeto `_resumen_ventas` "
-        "no existe en el esquema o generador del repositorio."
+        "Las consultas se leen de Pregunta3/*.sql."
     )
 
 with tab_profile:
@@ -102,9 +215,9 @@ with tab_profile:
                 mysql, int(idu), start, end
             )
             m1, m2, m3 = st.columns(3)
-            m1.metric("Compras", profile["Compras"])
-            m2.metric("Ventas", profile["Ventas"])
-            m3.metric("Eventos", len(rows))
+            m1.metric("Publicaciones", profile.get("TotalPublicaciones", "—"))
+            m2.metric("Compras", profile.get("TotalCompras", "—"))
+            m3.metric("Gasto", f"${profile.get('MontoGastado', 0):,.2f}")
             st.dataframe(pd.DataFrame([profile]), use_container_width=True)
             if rows:
                 st.dataframe(pd.DataFrame(rows), use_container_width=True)
@@ -165,9 +278,9 @@ with tab_threads:
                         )
                         st.success(
                             f"Comentario insertado correctamente "
-                            f"(ID {inserted['IDComentario']})."
+                            f"(ID {inserted['IDComentario']}). "
+                            "Seleccione otra conversación y vuelva para verlo."
                         )
-                        st.rerun()
                     except Exception as error:
                         show_error(error)
     except Exception as error:
