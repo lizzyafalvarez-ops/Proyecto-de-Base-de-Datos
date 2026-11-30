@@ -3,20 +3,20 @@
 import sys
 from pathlib import Path
 
-PREGUNTA6_DIR = Path(__file__).resolve().parents[1]
-if str(PREGUNTA6_DIR) not in sys.path:
-    sys.path.insert(0, str(PREGUNTA6_DIR))
+APP_DIR = Path(__file__).resolve().parent
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
 
 from datetime import date
 
 import pandas as pd
 import streamlit as st
 
-from app.config import AppConfig
-from app.db.mongo_client import SpeciesMongoClient
-from app.db.mysql_client import MySQLClient
-from app.db.query_allowlist import QUERIES
-from app.services import conversations, procedures, products, species
+from config import AppConfig
+from db.mongo_client import SpeciesMongoClient
+from db.mysql_client import MySQLClient
+from db.query_allowlist import QUERIES
+from services import conversations, procedures, products, species
 
 st.set_page_config(
     page_title="AquaLife - Panel de análisis",
