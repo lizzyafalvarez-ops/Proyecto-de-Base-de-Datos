@@ -1,3 +1,4 @@
+
 # Proyecto de Base de Datos AquaLife
 
 Este proyecto contiene la base de datos relacional AquaLife y las soluciones
@@ -44,7 +45,7 @@ Las soluciones específicas se documentan en el `README.md` de cada pregunta.
    **Nota:** El hash SHA-256 cambió respecto al valor original del repositorio porque se modificó `generate_init_sql.py` para:
    - Agregar columna `Fecha` a `Publicacion` y `Comentar` (consulta 3g).
    - Agregar columnas `IDComentario` (PK) y `IDComentarioPadre` (FK auto-referencial) a `Comentar` (conversaciones en hilos, Pregunta 4).
-   
+
    El hash esperado debe recalcularse tras construir la imagen con el `generate_init_sql.py` actualizado. Si tu hash no coincide con el que obtienes al construir localmente, reconstruye la imagen desde el repositorio actualizado.
 
 3. **Verificar que el contenedor está corriendo**:
