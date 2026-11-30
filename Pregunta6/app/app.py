@@ -28,7 +28,7 @@ st.markdown(
     """
     <style>
     :root { --primary: #0077B6; --accent: #00A8A8; }
-    .stApp { background: #F0F4F8; color: #1A1A1A; }
+    .stApp { background: #FFFFFF; color: #1A1A1A; }
     [data-testid="stMetricValue"] { color: #0077B6; }
     /* Etiquetas legibles y oscuras */
     label, .stCaption, p, span, div, h1, h2, h3, h4, h5, h6 {
@@ -40,22 +40,28 @@ st.markdown(
     .stTextArea > div > div > textarea,
     .stSelectbox > div > div > select,
     .stDateInput > div > div > input {
-        color: #FFFFFF !important;
-        background-color: #2A2A2A !important;
-        border: 1px solid #555555 !important;
+        color: #000000 !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid #999999 !important;
     }
     /* Selectbox desplegado */
     .stSelectbox > div > div {
-        color: #FFFFFF !important;
-        background-color: #2A2A2A !important;
+        color: #000000 !important;
+        background-color: #FFFFFF !important;
     }
     .stSelectbox > div > div > div {
-        color: #FFFFFF !important;
+        color: #000000 !important;
+        background-color: #FFFFFF !important;
     }
     /* Placeholder gris claro */
     .stTextInput input::placeholder,
     .stTextArea textarea::placeholder {
-        color: #AAAAAA !important;
+        color: #666666 !important;
+    }
+    /* Calendario / datepicker: asegurar contraste */
+    input[type="date"] {
+        color: #000000 !important;
+        background-color: #FFFFFF !important;
     }
     /* Botones */
     .stButton > button {
