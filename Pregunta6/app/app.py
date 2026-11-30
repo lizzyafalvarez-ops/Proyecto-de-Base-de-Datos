@@ -28,23 +28,36 @@ st.markdown(
     """
     <style>
     :root { --primary: #0077B6; --accent: #00A8A8; }
-    .stApp { background: #FFFFFF; color: #1A1A1A; }
+    .stApp { background: #F0F4F8; color: #1A1A1A; }
     [data-testid="stMetricValue"] { color: #0077B6; }
-    /* Oscurecer etiquetas y textos de inputs para mayor legibilidad */
+    /* Etiquetas legibles y oscuras */
+    label, .stCaption, p, span, div, h1, h2, h3, h4, h5, h6 {
+        color: #1A1A1A !important;
+    }
+    /* Inputs: fondo oscuro, letra blanca para contraste */
     .stTextInput > div > div > input,
     .stNumberInput > div > div > input,
     .stTextArea > div > div > textarea,
     .stSelectbox > div > div > select,
     .stDateInput > div > div > input {
-        color: #000000 !important;
-        background-color: #FFFFFF !important;
+        color: #FFFFFF !important;
+        background-color: #2A2A2A !important;
+        border: 1px solid #555555 !important;
     }
+    /* Selectbox desplegado */
     .stSelectbox > div > div {
-        color: #000000 !important;
+        color: #FFFFFF !important;
+        background-color: #2A2A2A !important;
     }
-    label, .stMarkdown, .stCaption, p, span, div {
-        color: #1A1A1A !important;
+    .stSelectbox > div > div > div {
+        color: #FFFFFF !important;
     }
+    /* Placeholder gris claro */
+    .stTextInput input::placeholder,
+    .stTextArea textarea::placeholder {
+        color: #AAAAAA !important;
+    }
+    /* Botones */
     .stButton > button {
         color: #FFFFFF !important;
         background-color: #0077B6 !important;
@@ -52,6 +65,10 @@ st.markdown(
     }
     .stButton > button:hover {
         background-color: #005f8a !important;
+    }
+    /* Dataframe: texto oscuro sobre fondo claro */
+    .stDataFrame {
+        color: #1A1A1A !important;
     }
     </style>
     """,
