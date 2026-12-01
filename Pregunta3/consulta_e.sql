@@ -15,32 +15,30 @@
 -- Diseno:
 --   - Se filtra solo compras con Puntuacion no nula, ya que solo esas
 --     contribuyen a la calificacion promedio.
---   - Primero se agrega por IDUV (vendedor) para reducir filas antes
---     del JOIN con Usuario, mejorando el rendimiento.
+--   - Se agrupa por vendedor (IDUV) y sus datos personales.
 --   - SUM(Cantidad) da el total de productos vendidos (unidades, no
 --     numero de transacciones).
 --   - AVG(Puntuacion) da la calificacion promedio.
 --   - Se ordena por calificacion promedio descendente y se limita a 5.
+--   - GROUP BY completo para cumplir con ONLY_FULL_GROUP_BY de MySQL.
 -- ============================================================
 
 USE AquaLife;
 
 SELECT
-    c_agg.IDUV AS IDVendedor,
+    u.IDU AS IDVendedor,
     u.Nombre AS NombreVendedor,
     u.Email AS EmailVendedor,
     u.DireccionParticular AS DireccionVendedor,
-    c_agg.TotalProductosVendidos,
-    c_agg.CalificacionPromedio
-FROM (
-    SELECT
-        IDUV,
-        SUM(Cantidad) AS TotalProductosVendidos,
-        ROUND(AVG(Puntuacion), 2) AS CalificacionPromedio
-    FROM Compra
-    WHERE Puntuacion IS NOT NULL
-    GROUP BY IDUV
-) AS c_agg
-INNER JOIN Usuario AS u ON u.IDU = c_agg.IDUV
-ORDER BY c_agg.CalificacionPromedio DESC, c_agg.IDUV ASC
+    SUM(c.Cantidad) AS TotalProductosVendidos,
+    ROUND(AVG(c.Puntuacion), 2) AS CalificacionPromedio
+FROM Compra AS c
+INNER JOIN Usuario AS u ON u.IDU = c.IDUV
+WHERE c.Puntuacion IS NOT NULL
+GROUP BY
+    u.IDU,
+    u.Nombre,
+    u.Email,
+    u.DireccionParticular
+ORDER BY CalificacionPromedio DESC, u.IDU ASC
 LIMIT 5;
