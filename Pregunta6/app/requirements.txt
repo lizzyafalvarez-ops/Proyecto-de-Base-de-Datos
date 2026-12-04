@@ -1,4 +1,0 @@
-streamlit>=1.40
-mysql-connector-python>=9.1
-pymongo>=4.10
-pytest>=8.3

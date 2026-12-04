@@ -1,1 +1,0 @@
-"""AquaLife Streamlit application package."""

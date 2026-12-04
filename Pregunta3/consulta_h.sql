@@ -28,9 +28,7 @@
 --   - Los valores de Reaccionar.Tipo se usan con mayúscula inicial
 --     ('Me gusta', 'Me encanta', 'Me asombra', ...) tal como están
 --     definidos en el pool de datos generador.
---   - Se eliminaron los ~25 bloques de depuración con IDs hardcodeados
---     (1316, 1552, 345, 363, 205) que sobraban al final del archivo.
--- ============================================================
+-- ==================
 
 USE AquaLife;
 
