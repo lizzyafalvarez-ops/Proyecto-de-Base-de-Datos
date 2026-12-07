@@ -1,0 +1,4 @@
+streamlit>=1.40
+pandas>=2.2
+mysql-connector-python>=9.0
+pymongo>=4.10

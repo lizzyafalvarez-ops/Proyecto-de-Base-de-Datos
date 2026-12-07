@@ -7,15 +7,30 @@ correspondientes a las preguntas del curso.
 ## Estructura del proyecto
 
 ```text
-Pregunta1/  Pregunta2/  Pregunta3/  Pregunta4/
-Pregunta5/  Pregunta6/  docs/
+Pregunta1/
+Pregunta2/
+Pregunta3/
+└── sql/
+Pregunta4/
+├── sql/
+└── neo4j/
+Pregunta5/
+└── mongo/
+Pregunta6/
+├── app.py                (pendiente)
+├── pages/
+├── database/
+└── components/
+docs/
 ```
 
-Cada carpeta `PreguntaX` agrupa la solución de una pregunta. Dentro de ella, los
-archivos se organizan por tecnología, por ejemplo `mysql/`, `neo4j/`, `mongo/`,
-`app/` o `docs/`. La configuración Docker común se mantiene en la raíz del proyecto.
+Cada carpeta `PreguntaX` agrupa una respuesta completa del curso. Dentro de ella,
+los archivos se organizan por tecnología solo cuando una pregunta contiene varias
+implementaciones: `sql/`, `neo4j/` o `mongo/`. La aplicación Streamlit de la
+Pregunta 6 mantiene su propia estructura modular dentro de esa carpeta.
 
-Las soluciones específicas se documentan en el `README.md` de cada pregunta.
+La configuración Docker común y el generador de datos se mantienen en la raíz.
+Las instrucciones específicas de cada entrega están en su `README.md`.
 
 ## Archivos
 
