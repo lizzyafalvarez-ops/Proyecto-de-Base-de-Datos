@@ -1,10 +1,8 @@
 USE AquaLife;
 
-DELIMITER /
-/
+DELIMITER //
 
-DROP PROCEDURE IF EXISTS sp_analisis_usuario /
-/
+DROP PROCEDURE IF EXISTS sp_analisis_usuario //
 
 CREATE PROCEDURE sp_analisis_usuario(
     IN p_id_usuario INT,
@@ -175,8 +173,6 @@ BEGIN
         v_especie_mas_contribuida AS EspecieMasContribuida,
         v_cantidad_especie_mas_contribuida AS CantidadEspecieMasContribuida;
 
-END
-/
-/
+END //
 
-DELIMITER;
+DELIMITER ;
