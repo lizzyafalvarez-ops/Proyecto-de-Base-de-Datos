@@ -17,11 +17,20 @@
 -- Para cada vendedor sospechoso se genera un "índice de sospecha"
 -- ponderado y se listan las evidencias específicas detectadas.
 --
--- NOTA: Si no hay resultados, es porque los datos generados aleatoriamente
--- no contienen patrones anómalos. Para probar, inserte compras con precios
--- muy diferentes para el mismo producto del mismo vendedor, o calificaciones
--- polarizadas (muchos 1 y muchos 5).
+-- Muestra mínima: la regla 4 solo compara a un vendedor con la
+-- competencia cuando tiene al menos 5 ventas de ese producto (el mismo
+-- mínimo que ya usa la regla 2). Con 1 o 2 ventas cualquier vendedor
+-- parece "atípico": antes la regla 4 marcaba a los 2000 vendedores.
+--
+-- RESULTADO ESPERADO con los datos generados (aleatorios): unos 29
+-- vendedores, todos solo por la regla 1 (precios que varían más de 30 %
+-- en un mismo mes). Las reglas 2, 3 y 4 no encuentran nada porque los
+-- datos aleatorios no tienen esos patrones. Para probarlas, inserte
+-- compras con calificaciones polarizadas (muchos 1 y muchos 5) o muchas
+-- ventas de un mismo producto por un mismo vendedor.
 -- ============================================================
+
+USE AquaLife;
 
 SET SESSION group_concat_max_len = 1000000;
 
@@ -118,6 +127,7 @@ metricas_vendedor AS (
            AVG(c.Puntuacion) AS puntuacion_promedio
     FROM Compra c
     GROUP BY c.IDProd, c.IDUV
+    HAVING COUNT(*) >= 5   -- muestra mínima (ver nota al inicio)
 ),
 totales_producto AS (
     SELECT IDProd,
