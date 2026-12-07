@@ -28,7 +28,18 @@
 --   - Los valores de Reaccionar.Tipo se usan con mayúscula inicial
 --     ('Me gusta', 'Me encanta', 'Me asombra', ...) tal como están
 --     definidos en el pool de datos generador.
--- ==================
+--   - Se eliminaron los ~25 bloques de depuración con IDs hardcodeados
+--     (1316, 1552, 345, 363, 205) que sobraban al final del archivo.
+--
+-- CORRECCIONES de diciembre 2026 (H.2, H.3 y H.4):
+--   - Las tres partes eligen las "3 especies principales" de la misma
+--     forma: mayor puntaje primero y, si hay empate, menor IDProd.
+--     Antes H.3 y H.4 no desempataban, y MySQL elegia al azar entre
+--     los empatados (el resultado podia cambiar de una ejecucion a otra).
+--   - H.3 y H.4 cuentan solo compras de especies (JOIN con Especie),
+--     igual que H.2. Antes podian elegir productos de equipo (filtros,
+--     alimento...) como "especie principal".
+-- ============================================================
 
 USE AquaLife;
 
@@ -194,7 +205,7 @@ WITH
         SELECT ps.*, ROW_NUMBER() OVER (
                 PARTITION BY
                     ps.IDU
-                ORDER BY ps.puntaje_especies DESC, ps.NombreComun ASC
+                ORDER BY ps.puntaje_especies DESC, ps.IDProd ASC
             ) AS posicion_especie
         FROM puntaje_especie ps
     )
@@ -276,6 +287,7 @@ WITH
         UNION ALL
         SELECT c.IDUC, c.IDProd, SUM(c.Cantidad) AS cantidad
         FROM Compra c
+            INNER JOIN Especie e ON e.IDProd = c.IDProd
         GROUP BY
             c.IDUC,
             c.IDProd
@@ -294,7 +306,7 @@ WITH
             ROW_NUMBER() OVER (
                 PARTITION BY
                     ie.IDU
-                ORDER BY SUM(ie.cantidad) DESC
+                ORDER BY SUM(ie.cantidad) DESC, ie.IDProd ASC
             ) AS posicion
         FROM interacciones_especie ie
         GROUP BY
@@ -468,6 +480,7 @@ WITH
         SELECT c.IDUC, c.IDProd, SUM(c.Cantidad) AS cantidad
         FROM top_influencers ti
             INNER JOIN Compra c ON c.IDUC = ti.IDU
+            INNER JOIN Especie e ON e.IDProd = c.IDProd
         GROUP BY
             c.IDUC,
             c.IDProd
@@ -487,7 +500,7 @@ WITH
             ROW_NUMBER() OVER (
                 PARTITION BY
                     ie.IDU
-                ORDER BY SUM(ie.cantidad) DESC
+                ORDER BY SUM(ie.cantidad) DESC, ie.IDProd ASC
             ) AS posicion
         FROM interacciones_especie ie
         GROUP BY
